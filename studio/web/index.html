@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor Automático — Edição &amp; Sincronização Inteligente</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div id="app" class="studio-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand" title="Editor Automático v2.0">
+          <div class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">EDITOR <span>AUTOMÁTICO</span></span>
+            <span class="brand-sub">STUDIO IA v2</span>
+          </div>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <div class="project-switcher">
+          <select id="projectSelect" class="select-compact" title="Trocar episódio"></select>
+          <button id="btnNewProject" class="btn-icon" title="Novo episódio ou abrir pasta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- WORKFLOW STEPPER -->
+      <nav class="workflow-stepper" aria-label="Etapas do episódio">
+        <button class="step-pill active" data-tab="media">
+          <span class="step-num">1</span><span>Mídia</span>
+        </button>
+        <span class="step-sep">›</span>
+        <button class="step-pill" data-tab="script">
+          <span class="step-num">2</span><span>Roteiro</span>
+        </button>
+        <span class="step-sep">›</span>
+        <button class="step-pill" data-tab="ai">
+          <span class="step-num">3</span><span>Motor IA</span>
+        </button>
+        <span class="step-sep">›</span>
+        <button class="step-pill" data-tab="style">
+          <span class="step-num">4</span><span>Visual</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="btnSyncBadge" class="sync-badge" title="Ver diagnóstico de sincronização">
+          <span class="sync-dot"></span>
+          <span id="syncScoreText">Sync --</span>
+        </button>
+        <span id="saveState" class="save-state">Salvo</span>
+        <button id="btnShortcuts" class="btn-icon" title="Atalhos de teclado (?)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+        </button>
+        <button id="btnDraft" class="btn btn-ghost">Rascunho</button>
+        <button id="btnExport" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar MP4
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT PANEL (Tabbed) -->
+      <aside class="panel panel-left">
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-tab="media">Mídia</button>
+          <button class="tab-btn" data-tab="script">Roteiro</button>
+          <button class="tab-btn" data-tab="ai">Motor IA</button>
+          <button class="tab-btn" data-tab="style">Visual</button>
+        </div>
+
+        <div class="panel-body">
+          <!-- TAB 1: MEDIA -->
+          <section class="tab-pane active" id="pane-media">
+            <div class="section-head">
+              <h3>Clipes de Vídeo</h3>
+              <span id="clipCountBadge" class="chip">0</span>
+            </div>
+
+            <div id="clipDropzone" class="dropzone">
+              <input type="file" id="inputClips" multiple accept=".mp4,.mov,.mkv,.webm,.avi,.m4v" hidden />
+              <div class="dz-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="dz-title">Arraste seus clipes aqui</div>
+              <div class="dz-sub">MP4, MOV, WebM · análise de movimento automática</div>
+            </div>
+
+            <div id="clipList" class="clip-list"></div>
+
+            <div class="section-head mt-16">
+              <h3>Áudio do Episódio</h3>
+            </div>
+
+            <div class="audio-slot" id="slotNarration">
+              <input type="file" id="inputNarration" accept=".mp3,.wav,.m4a,.ogg,.flac,.aac" hidden />
+              <div class="audio-slot-icon nar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              </div>
+              <div class="audio-slot-info">
+                <div class="audio-slot-label">Narração (obrigatória)</div>
+                <div class="audio-slot-meta" id="narrationMeta">Nenhum arquivo</div>
+              </div>
+              <button class="btn btn-xs btn-secondary" id="btnUploadNarration">Enviar</button>
+            </div>
+
+            <div class="audio-slot" id="slotMusic">
+              <input type="file" id="inputMusic" accept=".mp3,.wav,.m4a,.ogg,.flac,.aac" hidden />
+              <div class="audio-slot-icon mus">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="audio-slot-info">
+                <div class="audio-slot-label">Trilha Sonora (opcional)</div>
+                <div class="audio-slot-meta" id="musicMeta">Trilha sintetizada ativa</div>
+              </div>
+              <button class="btn btn-xs btn-secondary" id="btnUploadMusic">Enviar</button>
+            </div>
+
+            <div class="section-head mt-16">
+              <h3>Efeitos Sonoros Customizados</h3>
+              <button class="btn btn-xs btn-ghost" id="btnUploadSfx">+ SFX</button>
+              <input type="file" id="inputSfx" accept=".mp3,.wav,.m4a,.ogg" hidden />
+            </div>
+            <div id="customSfxList" class="sfx-chips"></div>
+          </section>
+
+          <!-- TAB 2: SCRIPT & CAPTIONS -->
+          <section class="tab-pane" id="pane-script">
+            <div class="section-head">
+              <h3>Roteiro (roteiro.txt)</h3>
+              <button id="btnSaveScript" class="btn btn-xs btn-secondary">Salvar</button>
+            </div>
+            <textarea id="scriptEditor" class="textarea" rows="6" placeholder="Cole o texto exato da narração aqui para corrigir a grafia das legendas e guiar a análise semântica..."></textarea>
+
+            <div class="card-subtle mt-12">
+              <div class="card-title-sm">Transcrição &amp; Timestamps</div>
+              <div class="grid-2 mt-8">
+                <label class="field">
+                  <span>Modelo Whisper</span>
+                  <select id="whisperModel" class="input">
+                    <option value="tiny">Tiny (muito rápido)</option>
+                    <option value="base">Base (rápido)</option>
+                    <option value="small" selected>Small (recomendado)</option>
+                    <option value="medium">Medium (preciso)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Idioma</span>
+                  <select id="whisperLang" class="input">
+                    <option value="pt" selected>Português (BR)</option>
+                    <option value="en">Inglês</option>
+                    <option value="es">Espanhol</option>
+                  </select>
+                </label>
+              </div>
+              <div class="btn-row mt-10">
+                <button id="btnTranscribeWhisper" class="btn btn-sm btn-accent flex-1">
+                  Transcrever Whisper
+                </button>
+                <button id="btnEstimateWords" class="btn btn-sm btn-secondary" title="Gera tempos proporcionais usando apenas o roteiro">
+                  Rápido
+                </button>
+              </div>
+              <button id="btnToggleSrtImport" class="btn btn-xs btn-ghost w-full mt-6">Importar legenda SRT / VTT</button>
+              <div id="srtImportBox" class="hidden mt-8">
+                <textarea id="srtInput" class="textarea mono" rows="4" placeholder="Cole o conteúdo .srt ou .vtt aqui..."></textarea>
+                <button id="btnApplySrt" class="btn btn-xs btn-primary w-full mt-6">Aplicar SRT/VTT</button>
+              </div>
+            </div>
+
+            <div class="section-head mt-16">
+              <h3>Palavras Sincronizadas</h3>
+              <span id="wordCountBadge" class="chip">0</span>
+            </div>
+            <div class="hint-text">Clique em qualquer palavra para pular o player até ela.</div>
+            <div id="transcriptWords" class="transcript-words"></div>
+          </section>
+
+          <!-- TAB 3: AI SYNC ENGINE -->
+          <section class="tab-pane" id="pane-ai">
+            <div class="ai-hero">
+              <div class="ai-hero-badge">✦ MOTOR DE INTELIGÊNCIA</div>
+              <div class="ai-hero-title">Sincronização Inteligente</div>
+              <div class="ai-hero-sub">Analisa pausas, emoção do roteiro, movimento dos clipes e batidas musicais para dirigir cada cena.</div>
+            </div>
+
+            <div class="section-head mt-12">
+              <h3>Modo de Direção</h3>
+            </div>
+            <div id="syncModesGrid" class="mode-grid"></div>
+
+            <div class="card-subtle mt-12">
+              <label class="field">
+                <div class="field-row">
+                  <span>Ritmo alvo por cena</span>
+                  <strong id="lblTargetSec">4.2s</strong>
+                </div>
+                <input id="optTargetSec" type="range" min="1.8" max="9.0" step="0.2" value="4.2" class="slider" />
+              </label>
+
+              <label class="field mt-10">
+                <div class="field-row">
+                  <span>Zoom padrão (Ken Burns)</span>
+                  <strong id="lblDefaultZoom">1.10×</strong>
+                </div>
+                <input id="optDefaultZoom" type="range" min="1.00" max="1.25" step="0.01" value="1.10" class="slider" />
+              </label>
+
+              <div class="toggle-grid mt-12">
+                <label class="toggle"><input type="checkbox" id="optAllowReuse" checked /><span>Permitir reutilizar clipes</span></label>
+                <label class="toggle"><input type="checkbox" id="optAutoCamera" checked /><span>Auto câmera variada</span></label>
+                <label class="toggle"><input type="checkbox" id="optAutoTransitions" checked /><span>Auto transições</span></label>
+                <label class="toggle"><input type="checkbox" id="optAutoSfx" checked /><span>Auto efeitos sonoros</span></label>
+                <label class="toggle"><input type="checkbox" id="optAutoBadges" checked /><span>Auto etiquetas</span></label>
+                <label class="toggle"><input type="checkbox" id="optAutoColor" /><span>Auto color grading</span></label>
+                <label class="toggle"><input type="checkbox" id="optSnapBeats" checked /><span>Alinhar às batidas</span></label>
+              </div>
+            </div>
+
+            <button id="btnRunSmartSync" class="btn btn-primary btn-lg w-full mt-12">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z"/></svg>
+              Gerar Cenas Sincronizadas
+            </button>
+
+            <div class="section-head mt-16">
+              <h3>Diagnóstico de Sincronia</h3>
+              <span id="diagGradeBadge" class="chip chip-ok">--</span>
+            </div>
+            <div id="diagMetrics" class="diag-metrics"></div>
+            <div id="diagSuggestions" class="suggestions-list"></div>
+          </section>
+
+          <!-- TAB 4: VISUAL & AUDIO -->
+          <section class="tab-pane" id="pane-style">
+            <div class="section-head">
+              <h3>Formato &amp; Enquadramento</h3>
+            </div>
+            <div class="format-grid" id="formatGrid">
+              <button class="fmt-btn" data-fmt="9:16"><span class="fmt-box r916"></span>9:16</button>
+              <button class="fmt-btn" data-fmt="16:9"><span class="fmt-box r169"></span>16:9</button>
+              <button class="fmt-btn" data-fmt="4:5"><span class="fmt-box r45"></span>4:5</button>
+              <button class="fmt-btn" data-fmt="1:1"><span class="fmt-box r11"></span>1:1</button>
+              <button class="fmt-btn" data-fmt="auto"><span class="fmt-box rauto">A</span>Auto</button>
+            </div>
+
+            <div class="section-head mt-16">
+              <h3>Estilo das Legendas</h3>
+            </div>
+            <div class="substyle-grid" id="subStyleGrid">
+              <button class="substyle-card" data-substyle="hormozi_pop">
+                <div class="sub-prev hormozi"><span>O</span> <span class="hl">HORIZONTE</span></div>
+                <div class="sub-name">Hormozi Pop</div>
+              </button>
+              <button class="substyle-card" data-substyle="karaoke_glow">
+                <div class="sub-prev karaoke"><span>O</span> <span class="hl">PODER</span> <span class="dim">REAL</span></div>
+                <div class="sub-name">Karaoke Glow</div>
+              </button>
+              <button class="substyle-card" data-substyle="impacto_box">
+                <div class="sub-prev box"><span>SEM</span> <span class="hl-box">VOLTA</span></div>
+                <div class="sub-name">Impacto Box</div>
+              </button>
+              <button class="substyle-card" data-substyle="cinema_clean">
+                <div class="sub-prev clean"><span class="pill-bg">A VERDADE</span></div>
+                <div class="sub-name">Cinema Clean</div>
+              </button>
+            </div>
+
+            <div class="grid-2 mt-12">
+              <label class="field">
+                <span>Cor de Destaque</span>
+                <div class="color-row">
+                  <input type="color" id="cfgAccentColor" value="#ffc41e" />
+                  <button class="swatch" style="background:#ffc41e" data-col="#ffc41e"></button>
+                  <button class="swatch" style="background:#38bdf8" data-col="#38bdf8"></button>
+                  <button class="swatch" style="background:#34d399" data-col="#34d399"></button>
+                  <button class="swatch" style="background:#fb7185" data-col="#fb7185"></button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Color Grading</span>
+                <select id="cfgColorGrade" class="input"></select>
+              </label>
+            </div>
+
+            <label class="field mt-10">
+              <div class="field-row">
+                <span>Altura da legenda</span>
+                <strong id="lblSubHeight">73%</strong>
+              </div>
+              <input id="cfgSubHeight" type="range" min="0.20" max="0.90" step="0.01" value="0.73" class="slider" />
+            </label>
+
+            <div class="toggle-grid mt-10">
+              <label class="toggle"><input type="checkbox" id="cfgProgressBar" checked /><span>Barra de progresso</span></label>
+              <label class="toggle"><input type="checkbox" id="cfgVignette" checked /><span>Vinheta cinematográfica</span></label>
+            </div>
+
+            <div class="section-head mt-16">
+              <h3>Abertura &amp; Encerramento</h3>
+            </div>
+            <label class="field">
+              <span>Título de abertura (0–3s)</span>
+              <input id="cfgTitle" class="input" placeholder="Ex: O ÚLTIMO HORIZONTE" />
+            </label>
+            <label class="field mt-8">
+              <span>Subtítulo</span>
+              <input id="cfgSubtitle" class="input" placeholder="Ex: EP. 01" />
+            </label>
+            <div class="grid-2 mt-8">
+              <label class="field">
+                <span>Chamada final (CTA)</span>
+                <input id="cfgOutro" class="input" placeholder="Ex: A SEGUIR: EP. 02" />
+              </label>
+              <label class="field">
+                <span>Duração CTA (s)</span>
+                <input id="cfgOutroSec" type="number" min="1" max="10" step="0.5" value="3.5" class="input" />
+              </label>
+            </div>
+
+            <div class="section-head mt-16">
+              <h3>Mixagem de Áudio</h3>
+            </div>
+            <label class="field">
+              <span>Trilha sintetizada (se não houver trilha.mp3)</span>
+              <select id="cfgMusicMood" class="input"></select>
+            </label>
+            <label class="field mt-8">
+              <div class="field-row"><span>Volume da trilha</span><strong id="lblMusicVol">42%</strong></div>
+              <input id="cfgMusicVol" type="range" min="0" max="1" step="0.02" value="0.42" class="slider" />
+            </label>
+            <label class="field mt-8">
+              <div class="field-row"><span>Ducking na fala</span><strong id="lblDuck">65%</strong></div>
+              <input id="cfgDuck" type="range" min="0" max="0.92" step="0.02" value="0.65" class="slider" />
+            </label>
+            <label class="field mt-8">
+              <div class="field-row"><span>Volume dos SFX</span><strong id="lblSfxVol">65%</strong></div>
+              <input id="cfgSfxVol" type="range" min="0" max="1.2" step="0.02" value="0.65" class="slider" />
+            </label>
+          </section>
+        </div>
+      </aside>
+
+      <!-- CENTER MONITOR -->
+      <section class="monitor-area">
+        <div class="monitor-toolbar">
+          <div class="monitor-meta">
+            <span id="monitorFormatBadge" class="chip">9:16</span>
+            <span id="monitorSceneBadge" class="chip chip-muted">Cena --/--</span>
+          </div>
+          <div class="monitor-actions">
+            <button id="btnSafeZone" class="btn btn-xs btn-ghost" title="Guias de zona segura Reels/TikTok">Guias</button>
+            <button id="btnMute" class="btn btn-xs btn-ghost" title="Ativar/desativar som">Som</button>
+            <select id="playbackRate" class="select-micro" title="Velocidade de reprodução">
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stage-wrap">
+          <div id="previewStage" class="preview-stage ratio-916">
+            <video id="previewVideo" playsinline muted preload="auto"></video>
+            <div id="previewFadeLayer" class="preview-fade-layer"></div>
+            <div id="previewVignette" class="preview-vignette"></div>
+
+            <!-- Live Overlays -->
+            <div id="overlayBadge" class="ov-badge hidden"></div>
+            <div id="overlayTitle" class="ov-title hidden">
+              <div id="ovTitleMain" class="ov-title-main"></div>
+              <div id="ovTitleSub" class="ov-title-sub"></div>
+            </div>
+            <div id="overlaySubtitle" class="ov-subtitle"></div>
+            <div id="overlayOutro" class="ov-outro hidden"></div>
+            <div id="overlayProgress" class="ov-progress"><div id="overlayProgressBar"></div></div>
+
+            <!-- Reels / TikTok Safe Zone -->
+            <div id="safeZoneOverlay" class="safe-zone hidden">
+              <div class="sz-top">Área topo UI</div>
+              <div class="sz-right">Botões</div>
+              <div class="sz-bottom">Legenda / descrição app</div>
+            </div>
+
+            <!-- Empty state -->
+            <div id="stageEmpty" class="stage-empty hidden">
+              <div class="empty-icon">🎬</div>
+              <div>Envie clipes e uma narração<br/>ou gere o episódio demo.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="transport">
+          <div class="timecode mono">
+            <span id="tcCurrent">00:00.00</span>
+            <span class="tc-sep">/</span>
+            <span id="tcTotal">00:00.00</span>
+          </div>
+
+          <div class="transport-btns">
+            <button id="btnJumpStart" class="t-btn" title="Início (Home)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="2.5" height="14"/><polygon points="19 5 9 12 19 19 19 5"/></svg>
+            </button>
+            <button id="btnPrevScene" class="t-btn" title="Cena anterior">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button id="btnPlayPause" class="t-btn t-play" title="Play / Pause (Espaço)">
+              <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+              <svg id="iconPause" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            <button id="btnNextScene" class="t-btn" title="Próxima cena">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button id="btnLoop" class="t-btn" title="Repetir em loop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+          </div>
+
+          <div class="transport-right">
+            <span id="liveBeatTag" class="beat-tag">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT INSPECTOR -->
+      <aside class="panel panel-right">
+        <div class="inspector-header">
+          <h3>Inspetor de Cena</h3>
+          <span id="inspSceneId" class="chip chip-muted">—</span>
+        </div>
+
+        <div class="panel-body" id="inspectorBody">
+          <div class="insp-empty">Selecione uma cena na timeline para ajustar clipe, ponto de entrada, câmera, transição e som.</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM MULTI-TRACK TIMELINE -->
+    <footer class="timeline-area">
+      <div class="timeline-toolbar">
+        <div class="tl-tools-left">
+          <button id="btnUndo" class="btn btn-xs btn-ghost" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+          <button id="btnRedo" class="btn btn-xs btn-ghost" title="Refazer (Ctrl+Y)">↷ Refazer</button>
+          <div class="divider-v sm"></div>
+          <button id="btnAddScene" class="btn btn-xs btn-secondary" title="Adicionar cena no playhead">+ Cena</button>
+          <button id="btnSplitScene" class="btn btn-xs btn-secondary" title="Dividir cena no playhead (S)">✂ Dividir</button>
+          <button id="btnDeleteScene" class="btn btn-xs btn-danger-ghost" title="Remover cena selecionada (Delete)">Excluir</button>
+        </div>
+
+        <div class="tl-tools-right">
+          <label class="toggle compact"><input type="checkbox" id="chkSnapPauses" checked /><span>Snap em pausas</span></label>
+          <div class="divider-v sm"></div>
+          <button id="btnZoomOut" class="btn-icon sm" title="Reduzir zoom">−</button>
+          <input id="tlZoom" type="range" min="24" max="200" step="4" value="72" class="slider sm" />
+          <button id="btnZoomIn" class="btn-icon sm" title="Aumentar zoom">+</button>
+          <button id="btnZoomFit" class="btn btn-xs btn-ghost">Ajustar</button>
+        </div>
+      </div>
+
+      <div class="timeline-container">
+        <div class="track-headers">
+          <div class="ruler-spacer mono">TEMPO</div>
+          <div class="th">Cenas</div>
+          <div class="th">Legendas</div>
+          <div class="th">Narração</div>
+          <div class="th">Trilha / SFX</div>
+        </div>
+
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-canvas" id="timelineCanvas">
+            <canvas id="rulerCanvas" class="ruler-canvas"></canvas>
+            <div class="track-lane lane-scenes" id="laneScenes"></div>
+            <div class="track-lane lane-subs" id="laneSubs"></div>
+            <div class="track-lane lane-wave">
+              <canvas id="waveCanvas" class="wave-canvas"></canvas>
+            </div>
+            <div class="track-lane lane-audio">
+              <canvas id="duckCanvas" class="wave-canvas"></canvas>
+              <div id="laneSfx" class="sfx-markers-layer"></div>
+            </div>
+            <div id="playhead" class="playhead">
+              <div class="playhead-head"></div>
+              <div class="playhead-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- HIDDEN AUDIO ELEMENTS -->
+    <audio id="audioNarration" preload="auto"></audio>
+  </div>
+
+  <!-- MODAL: NEW / OPEN PROJECT -->
+  <div id="modalProject" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Gerenciar Episódio</h3>
+        <button class="btn-icon" data-close="modalProject">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card-subtle">
+          <div class="card-title-sm">Novo Episódio</div>
+          <label class="field mt-8">
+            <span>Nome da pasta</span>
+            <input id="newProjName" class="input" placeholder="Ex: ep02_portal" />
+          </label>
+          <label class="field mt-8">
+            <span>Título exibido na abertura</span>
+            <input id="newProjTitle" class="input" placeholder="Ex: O PORTAL OCULTO" />
+          </label>
+          <div class="btn-row mt-10">
+            <select id="newProjFmt" class="input flex-1">
+              <option value="9:16">Vertical 9:16 (Reels/Shorts)</option>
+              <option value="16:9">Horizontal 16:9 (YouTube)</option>
+              <option value="4:5">Feed 4:5</option>
+              <option value="1:1">Quadrado 1:1</option>
+            </select>
+            <button id="btnConfirmCreateProject" class="btn btn-primary">Criar</button>
+          </div>
+        </div>
+
+        <div class="card-subtle mt-12">
+          <div class="card-title-sm">Abrir Pasta Existente</div>
+          <div class="btn-row mt-8">
+            <input id="openProjPath" class="input flex-1" placeholder="C:\caminho\para\ep01" />
+            <button id="btnConfirmOpenPath" class="btn btn-secondary">Abrir</button>
+          </div>
+        </div>
+
+        <div class="btn-row mt-12">
+          <button id="btnCreateDemo" class="btn btn-accent flex-1">✦ Gerar Episódio Demo</button>
+          <button id="btnDeleteCurrentProj" class="btn btn-danger-ghost">Remover Atual</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RENDER / EXPORT -->
+  <div id="modalRender" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="renderModalTitle">Renderizar Episódio</h3>
+        <button class="btn-icon" data-close="modalRender">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="renderProgressView">
+          <div class="render-status-row">
+            <span id="renderStageLabel">Preparando...</span>
+            <strong id="renderPctLabel" class="mono">0%</strong>
+          </div>
+          <div class="progress-bar-lg mt-8">
+            <div id="renderBarFill" class="progress-fill"></div>
+          </div>
+          <div class="render-meta-row mt-8">
+            <span id="renderDetailText">Aguardando início do motor de vídeo...</span>
+            <span id="renderEtaText" class="mono">ETA --</span>
+          </div>
+          <div class="btn-row mt-16">
+            <button id="btnCancelRender" class="btn btn-danger-ghost">Cancelar Renderização</button>
+          </div>
+        </div>
+
+        <div id="renderDoneView" class="hidden">
+          <div class="render-success-banner">
+            ✓ Vídeo exportado com sucesso em H.264 / AAC!
+          </div>
+          <div class="export-preview-wrap mt-12">
+            <video id="exportPreviewVideo" controls playsinline></video>
+          </div>
+          <div id="exportSpecs" class="export-specs mt-10"></div>
+          <div class="btn-row mt-14 flex-wrap">
+            <a id="dlMp4" class="btn btn-primary" download>⬇ Baixar MP4</a>
+            <a id="dlSrt" class="btn btn-secondary" download>SRT</a>
+            <a id="dlVtt" class="btn btn-secondary" download>VTT</a>
+            <a id="dlCsv" class="btn btn-secondary" download>cenas.csv</a>
+          </div>
+        </div>
+
+        <div id="renderErrorView" class="hidden">
+          <div class="render-error-banner" id="renderErrorText">Erro na renderização.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHORTCUTS -->
+  <div id="modalShortcuts" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Atalhos de Teclado</h3>
+        <button class="btn-icon" data-close="modalShortcuts">✕</button>
+      </div>
+      <div class="modal-body shortcuts-list">
+        <div><kbd>Espaço</kbd><span>Play / Pause</span></div>
+        <div><kbd>← / →</kbd><span>Avançar ou voltar 0.5s</span></div>
+        <div><kbd>Shift + ← / →</kbd><span>Ajuste fino (0.1s)</span></div>
+        <div><kbd>S</kbd><span>Dividir cena no playhead</span></div>
+        <div><kbd>Delete</kbd><span>Excluir cena selecionada</span></div>
+        <div><kbd>Ctrl + Z</kbd><span>Desfazer</span></div>
+        <div><kbd>Ctrl + Y</kbd><span>Refazer</span></div>
+        <div><kbd>Ctrl + S</kbd><span>Salvar imediatamente</span></div>
+        <div><kbd>Home</kbd><span>Voltar ao início</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

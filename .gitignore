@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Projetos e mídia local gerados
+projetos/
+.studio_cache/
+*.rendering.mp4
+final.mp4
+rascunho.mp4
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
