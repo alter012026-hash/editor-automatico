@@ -49,3 +49,26 @@ editor-automatico/
 ├── MONTAR_Windows.bat    # Drag-and-drop Windows
 └── requisitos.txt
 ```
+
+## Motor de geração com a Lume (Muse)
+
+A **Lume**, assistente pessoal do Muse, pode ser o motor de geração do
+Editor Automático: ela produz os clipes, a narração e as capas, e o Editor
+Automático faz a montagem completa. Fluxo validado em produção com a série
+**O Último Horizonte**. Detalhes em [GERACAO_COM_LUME.md](GERACAO_COM_LUME.md).
+
+## Fluxos de geração
+
+O material bruto (clipes + narração) pode vir de dois fluxos
+intercambiáveis, ambos coordenados pela Lume e montados pelo Editor
+Automático: **Fluxo 1**, geração completa pela Lume (Muse), e **Fluxo 2**,
+geração externa com Google Flow (clipes) + ElevenLabs (narração) nas contas
+do autor. Regras comuns, estrutura da pasta do episódio e como escolher:
+[FLUXOS_DE_GERACAO.md](FLUXOS_DE_GERACAO.md).
+
+## Modo Aprendizado
+
+Cada geração é registrada e alimenta um perfil por série com os parâmetros
+que funcionaram, para montar mais rápido e sincronizar melhor a cada
+episódio — base para o futuro SaaS. Detalhes em
+[APRENDIZADO.md](APRENDIZADO.md).
